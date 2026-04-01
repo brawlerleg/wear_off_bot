@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Photo Feed Admin</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #fafafa; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .feed-container { max-width: 470px; width: 100%; }
+        
+        /* Карточка поста в стиле Instagram */
+        .post-card { background: white; border: 1px solid #dbdbdb; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+        .post-header { padding: 14px; display: flex; align-items: center; font-weight: 600; font-size: 14px; border-bottom: 1px solid #efefef; }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background: #e0e0e0; margin-right: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; color: #555;}
+        
+        .post-image { width: 100%; display: block; object-fit: cover; max-height: 600px; background: #000; }
+        
+        .post-footer { padding: 14px; font-size: 14px; }
+        .username-bold { font-weight: 600; margin-right: 5px; }
+        .user-id { color: #8e8e8e; font-size: 12px; margin-top: 5px; display: block; }
+    </style>
+</head>
+<body>
+
+    <h2>Ёбанные изврашенцы 📸</h2>
+    <div class="feed-container" id="feed">
+        </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        async function loadFeed() {
+            try {
+                const response = await fetch(`${API_URL}/api/feed`);
+                const data = await response.json();
+                const feedContainer = document.getElementById('feed');
+                
+                if (data.length === 0) {
+                    feedContainer.innerHTML = "<p style='text-align:center;'>Фотографий пока нет.</p>";
+                    return;
+                }
+
+                data.forEach(item => {
+                    const initial = item.first_name ? item.first_name.charAt(0).toUpperCase() : '?';
+                    const usernameDisplay = item.username ? `@${item.username}` : item.first_name;
+                    
+                    // Фикс пути
+                    const imageSrc = item.file_path.replace(/\\/g, '/');
+                    const fullUrl = `${API_URL}/${imageSrc}`;
+
+                    feedContainer.innerHTML += `
+                        <div class="post-card">
+                            <div class="post-header">
+                                <div class="avatar">${initial}</div>
+                                <span>${usernameDisplay}</span>
+                            </div>
+                            <img class="post-image" src="${fullUrl}" alt="User upload" 
+                                onerror="this.style.border='2px solid red'; console.log('Broken:', this.src)">
+                            <div class="post-footer">
+                                <span class="username-bold">${item.first_name}</span>
+                                <span>захотел раздеть это фото</span>
+                                <span class="user-id">Telegram ID: ${item.telegram_id}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error("Ошибка загрузки ленты:", error);
+                document.getElementById('feed').innerHTML = "<p style='color:red; text-align:center;'>Ошибка подключения к серверу</p>";
+            }
+        }
+
+        loadFeed();
+    </script>
+</body>
+</html>
